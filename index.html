@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRISM: A gait-preserving Fourier motion prior for quadrupedal locomotion on complex terrain</title>
+<meta name="description" content="PRISM carries the walk, pace, and trot of dogs from flat-ground motion capture onto stairs, slopes, gravel, and sand. The robot adapts the shape of its motion and keeps the gait it is commanded.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PRISM: A gait-preserving Fourier motion prior for quadrupedal locomotion on complex terrain">
+<meta property="og:description" content="Flat-ground animal gaits on complex terrain, in simulation and on a real Unitree Go2.">
+<meta property="og:url" content="https://prism-locomotion.github.io/">
+<meta property="og:image" content="https://prism-locomotion.github.io/static/img/hero_reel.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 29 27H3z' fill='%230072B2'/%3E%3Cpath d='M16 12 23 24H9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #0e1520; --ink2: #3b4554; --ink3: #6c7787; --line: #e3e7ee; --paper: #ffffff; --wash: #f4f6f9;
+    --blue: #0072B2; --blue-w: #e6f1f8; --green: #009E73; --green-w: #e3f4ee;
+    --dark: #0b0f16; --dark2: #141a25; --dline: #263040; --dink: #e9eef5; --dink2: #a4afbe;
+    --fl: #2B2B2B; --fr: #E69F00; --rl: #0072B2; --rr: #D55E00;
+    --r: 14px; --maxw: 1120px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.62; -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img, video { max-width: 100%; display: block; }
+  img { height: auto; }
+  button { font-family: inherit; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  section { scroll-margin-top: 64px; }
+
+  /* ---------- top bar ---------- */
+  .nav { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  .nav.scrolled { border-bottom-color: var(--line); }
+  .nav-in { display: flex; align-items: center; justify-content: space-between; height: 52px; gap: 18px; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; letter-spacing: .02em; color: var(--ink); font-size: 16px; }
+  .brand:hover { text-decoration: none; }
+  .brand svg { width: 20px; height: 20px; }
+  .links { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .links::-webkit-scrollbar { display: none; }
+  .links a { color: var(--ink2); font-size: 14px; font-weight: 550; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
+  .links a:hover { background: var(--wash); text-decoration: none; color: var(--ink); }
+  .links a.on { color: var(--blue); background: var(--blue-w); }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; isolation: isolate; text-align: center; padding: 54px 0 34px; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; z-index: -1; inset: -30% -10% 0 -10%; background: radial-gradient(38% 46% at 27% 34%, rgba(0,114,178,.11), transparent 72%), radial-gradient(38% 46% at 73% 30%, rgba(0,158,115,.11), transparent 72%); }
+  .kicker { display: inline-flex; gap: 10px; align-items: center; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); font-weight: 650; background: rgba(255,255,255,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--ink3); }
+  .dot.b { background: var(--blue); } .dot.g { background: var(--green); }
+  h1 { margin: 22px auto 20px; max-width: 940px; font-weight: 700; }
+  h1 .mark { display: block; font-size: clamp(54px, 9vw, 96px); line-height: 1; letter-spacing: -0.035em; font-weight: 800; background: linear-gradient(92deg, var(--blue) 8%, #00869a 50%, var(--green) 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 .sub { display: block; margin-top: 14px; font-size: clamp(21px, 2.9vw, 32px); line-height: 1.22; letter-spacing: -0.015em; }
+  .authors { font-size: 18px; margin: 0 auto 8px; max-width: 900px; }
+  .authors span { white-space: nowrap; margin: 0 7px; }
+  .authors sup, .affil sup { font-size: 11px; color: var(--ink3); margin-left: 1px; }
+  .affil { color: var(--ink2); font-size: 14.5px; max-width: 860px; margin: 0 auto; }
+  .affil div { margin: 1px 0; }
+  .affil .note { color: var(--ink3); margin-top: 6px; }
+  .buttons { margin: 26px 0 0; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; border: 1px solid var(--ink); transition: transform .15s, background .15s; }
+  .btn:hover { text-decoration: none; background: #000; transform: translateY(-1px); }
+  .btn.ghost { background: rgba(255,255,255,.75); color: var(--ink); border-color: #c9d0da; }
+  .btn.ghost:hover { background: #fff; }
+  .btn.off { background: transparent; color: var(--ink3); border-color: var(--line); cursor: default; transform: none; }
+  .btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+  /* ---------- reel ---------- */
+  .reel { max-width: 1240px; margin: 6px auto 0; padding: 0 24px; }
+  .reel-frame { position: relative; border-radius: 22px; overflow: hidden; background: #cfd5dd; aspect-ratio: 16 / 9; box-shadow: 0 36px 80px -36px rgba(14,21,32,.55); }
+  .reel-frame video { width: 100%; height: 100%; object-fit: cover; }
+  .reel-frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background: linear-gradient(180deg, transparent, rgba(8,11,17,.62)); pointer-events: none; }
+  .reel-top { position: absolute; left: 20px; top: 18px; z-index: 2; }
+  .reel-cap { position: absolute; left: 26px; bottom: 22px; z-index: 2; color: #fff; text-align: left; }
+  .reel-cap .g { font-size: clamp(22px, 3.2vw, 38px); font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+  .reel-cap .s { font-size: clamp(13px, 1.5vw, 17px); opacity: .88; margin-top: 4px; }
+  .reel-bars { position: absolute; right: 24px; bottom: 28px; z-index: 2; display: flex; gap: 7px; }
+  .reel-bars button { width: 54px; height: 16px; padding: 6px 0; background: none; border: 0; cursor: pointer; }
+  .reel-bars i { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.34); overflow: hidden; }
+  .reel-bars b { display: block; height: 100%; width: 0; background: #fff; border-radius: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(10,14,20,.7); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+  .chip b { font-weight: 750; }
+  .chip .dot { width: 7px; height: 7px; background: #35d49a; }
+
+  /* ---------- sections ---------- */
+  .sec { padding-top: 72px; padding-bottom: 12px; }
+  .sec.tight { padding-top: 48px; }
+  .sec-head { text-align: center; max-width: 820px; margin: 0 auto 30px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+  h2 { font-size: clamp(25px, 3.2vw, 35px); line-height: 1.16; letter-spacing: -0.02em; margin: 10px 0 12px; font-weight: 750; }
+  .sec-sub { color: var(--ink2); font-size: 17.5px; margin: 0; }
+  h3 { font-size: 19px; margin: 0 0 6px; letter-spacing: -0.005em; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: clamp(19px, 2.2vw, 23px); line-height: 1.5; max-width: 880px; margin: 44px auto 30px; text-align: center; letter-spacing: -0.005em; }
+  .lead b.id { color: var(--blue); } .lead b.sh { color: var(--green); }
+  figure { margin: 0; }
+  figcaption, .cap { font-size: 14.5px; color: var(--ink2); line-height: 1.5; }
+  figcaption b, .cap b { color: var(--ink); }
+
+  .tiles4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat { background: var(--wash); border-radius: var(--r); padding: 20px 18px 16px; text-align: left; }
+  .stat .v { font-size: 36px; font-weight: 780; letter-spacing: -0.03em; line-height: 1.05; color: var(--blue); }
+  .stat.g .v { color: var(--green); }
+  .stat .l { font-size: 14px; color: var(--ink2); margin-top: 7px; line-height: 1.4; }
+
+  .abstract { max-width: 860px; margin: 0 auto; color: #27303d; text-align: justify; hyphens: auto; }
+  .frame { display: block; border: 1px solid var(--line); border-radius: var(--r); background: #fff; padding: 14px; overflow: hidden; }
+  .fig-cap { margin: 10px 4px 0; }
+
+  /* ---------- clips ---------- */
+  .clip, .tile { position: relative; border-radius: 12px; overflow: hidden; background: #d9dee6; }
+  .clip video, .tile video { width: 100%; height: 100%; object-fit: cover; }
+  .tile { aspect-ratio: 16 / 9; cursor: zoom-in; transition: transform .18s, box-shadow .18s; outline-offset: 3px; }
+  .tile:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -18px rgba(14,21,32,.5); }
+  .tl { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; z-index: 2; }
+  .bl { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 2; }
+
+  /* gait explorer */
+  .seg { display: inline-flex; background: var(--wash); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 8px 22px; border-radius: 999px; font-size: 15px; font-weight: 650; color: var(--ink2); cursor: pointer; transition: background .15s, color .15s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .xp-bar { display: flex; justify-content: center; margin-bottom: 18px; }
+  .xp-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .xp-grid .strip { aspect-ratio: 32 / 9; }
+  .xp-grid .simclip { aspect-ratio: 16 / 9; }
+  .speeds { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 4px; background: rgba(10,14,20,.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 999px; padding: 4px 5px 4px 12px; color: #fff; font-size: 12.5px; font-weight: 600; }
+  .speeds button { border: 0; background: none; color: rgba(255,255,255,.72); font-size: 12.5px; font-weight: 650; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+  .speeds button.on { background: #fff; color: var(--ink); }
+  .xp-info { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-top: 14px; }
+  .card { border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; background: #fff; }
+  .xp-text h3 { font-size: 24px; letter-spacing: -0.015em; }
+  .xp-text p { color: var(--ink2); font-size: 15.5px; margin-bottom: 12px; }
+  .ph { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .ph caption { caption-side: top; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink3); padding-bottom: 6px; }
+  .ph td { padding: 5px 0; border-top: 1px solid var(--line); }
+  .ph td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .ph i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .xp-foot { display: flex; flex-direction: column; justify-content: space-between; }
+  .xp-foot-top { display: flex; gap: 16px; align-items: center; }
+  .xp-foot svg.ff { flex: 1; min-width: 0; height: auto; }
+  .xp-foot svg.paw { width: 104px; flex: none; }
+  .ff-row { fill: #f1f3f7; } .ff-grid { stroke: #d6dbe3; stroke-width: 1; stroke-dasharray: 3 4; }
+  .ff-tick { font-size: 19px; fill: #6c7787; font-family: var(--font); } .ff-leg { font-size: 21px; font-weight: 750; font-family: var(--font); }
+  .ff-cur { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; opacity: .8; }
+
+  /* real robot scenes */
+  .scene { margin-top: 34px; }
+  .scene-head { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-bottom: 12px; flex-wrap: wrap; }
+  .scene-head p { margin: 0; color: var(--ink2); font-size: 15.5px; }
+  .count { font-size: 13px; font-weight: 700; color: var(--green); background: var(--green-w); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .note { font-size: 14.5px; color: var(--ink2); margin: 12px 2px 0; }
+  .subhead { display: flex; align-items: baseline; gap: 14px; margin: 38px 0 12px; flex-wrap: wrap; }
+  .subhead p { margin: 0; color: var(--ink2); font-size: 15.5px; }
+
+  .band { background: var(--wash); margin-top: 72px; padding-bottom: 72px; }
+
+  /* dark band */
+  .dark { background: var(--dark); color: var(--dink); margin-top: 0; padding-bottom: 80px; }
+  .dark .eyebrow { color: var(--dink2); }
+  .dark .sec-sub, .dark .cap, .dark figcaption { color: var(--dink2); }
+  .dark .clip { background: #05070b; border: 1px solid var(--dline); }
+  .dark .seg { background: var(--dark2); border-color: var(--dline); }
+  .dark .seg button { color: var(--dink2); }
+  .dark .seg button:hover { color: #fff; }
+  .dark .seg button.on { background: #fff; color: var(--ink); }
+  .wide { aspect-ratio: 16 / 9; }
+  .cmp-clip { max-width: calc((100vh - 110px) * 16 / 9); margin-left: auto; margin-right: auto; }
+  .bib pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .inside { display: grid; grid-template-columns: 1.9fr 1fr; gap: 26px; align-items: center; }
+  .legend { list-style: none; margin: 0; padding: 0; }
+  .legend li { border-left: 3px solid #4a586c; padding: 2px 0 2px 16px; margin-bottom: 20px; }
+  .legend li.b { border-color: #3aa0e8; } .legend li.g { border-color: #3cc79a; }
+  .legend h4 { margin: 0 0 4px; font-size: 16.5px; color: #fff; }
+  .legend p { margin: 0; font-size: 15px; color: var(--dink2); }
+  .cmp-bar { display: flex; justify-content: center; margin-bottom: 18px; }
+  .cmp-cap { max-width: 860px; margin: 14px auto 0; text-align: center; }
+
+  /* method */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0 6px; }
+  .step { border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 8px; background: var(--paper); }
+  .step .n { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .step.b { border-top: 3px solid var(--blue); } .step.b .n { color: var(--blue); }
+  .step.g { border-top: 3px solid var(--green); } .step.g .n { color: var(--green); }
+  .step.k { border-top: 3px solid var(--ink); } .step.k .n { color: var(--ink2); }
+  .step h4 { margin: 6px 0 8px; font-size: 17.5px; }
+  .step p { font-size: 15.5px; color: var(--ink2); }
+  .intro { max-width: 860px; margin: 0 auto 22px; text-align: center; color: var(--ink2); }
+
+  /* results */
+  .res { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .res-col { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+  .trials { margin-top: 26px; }
+  .trials-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; margin-top: 4px; }
+  .tr b { display: block; font-size: 25px; font-weight: 780; letter-spacing: -0.02em; color: var(--green); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .tr .m { display: block; height: 6px; border-radius: 6px; background: #e9edf2; overflow: hidden; margin: 9px 0 8px; }
+  .tr .m i { display: block; height: 100%; background: var(--green); border-radius: 6px; }
+  .tr .l { display: block; font-size: 14px; color: var(--ink2); line-height: 1.35; }
+  .chart h3 { margin-bottom: 2px; }
+  .chart .hint { font-size: 14px; color: var(--ink3); margin-bottom: 16px; }
+  .bars { position: relative; padding: 2px 0 26px; }
+  .bar { display: grid; grid-template-columns: 148px 1fr; align-items: center; gap: 10px; margin: 9px 0; font-size: 14.5px; }
+  .bar .t { color: var(--ink2); font-weight: 600; text-align: right; }
+  .bar .track { position: relative; height: 26px; background: #f1f3f7; border-radius: 7px; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: #b7c0cc; }
+  .bar .num { position: absolute; top: 50%; transform: translateY(-50%); font-weight: 750; font-size: 13.5px; font-variant-numeric: tabular-nums; padding-left: 8px; color: var(--ink); }
+  .bar .num.in { transform: translate(-100%, -50%); padding: 0 9px 0 0; color: #fff; }
+  .bar.p .fill { background: var(--blue); } .bar.p .t { color: var(--ink); }
+  .bar.s .fill { background: #6fb2d9; }
+  .ref { position: absolute; top: 0; bottom: 20px; left: calc(158px + (100% - 158px) * 0.88); border-left: 2px dashed var(--ink); }
+  .ref span { position: absolute; bottom: -22px; left: -1px; transform: translateX(-50%); font-size: 12.5px; color: var(--ink2); white-space: nowrap; font-weight: 600; }
+
+  .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .videos video { width: 100%; border-radius: var(--r); background: #000; aspect-ratio: 16 / 9; }
+  .videos h3 { margin: 0 0 10px; }
+  .videos figcaption { margin: 10px 4px 0; }
+
+  pre { background: #0f1722; color: #e6edf5; border-radius: var(--r); padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.55; margin: 0; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  .bib { position: relative; max-width: 900px; margin: 0 auto; }
+  .copy { position: absolute; top: 10px; right: 10px; border: 1px solid #3a4658; background: #1b2636; color: #cdd7e3; border-radius: 6px; font-size: 12.5px; padding: 4px 10px; cursor: pointer; }
+  .copy:hover { background: #26344a; }
+  .code-card { display: flex; gap: 18px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; flex-wrap: wrap; max-width: 900px; margin: 0 auto; }
+  .code-card p { margin: 0; color: var(--ink2); font-size: 15.5px; max-width: 600px; }
+  footer { margin-top: 72px; padding: 26px 0 40px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 13.5px; text-align: center; }
+
+  /* enlarged clip */
+  .lb { position: fixed; inset: 0; z-index: 100; background: rgba(6,9,14,.9); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 24px; }
+  .lb.on { display: flex; }
+  .lb video { max-width: min(1280px, 100%); max-height: 78vh; border-radius: 12px; background: #000; }
+  .lb p { color: #dfe5ee; font-size: 15px; margin: 14px 0 0; text-align: center; }
+  .lb .x { position: absolute; top: 16px; right: 18px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+  .lb .x:hover { background: rgba(255,255,255,.26); }
+
+  @media (max-width: 900px) {
+    body { font-size: 16px; }
+    .sec { padding-top: 54px; }
+    .tiles4 { grid-template-columns: 1fr 1fr; }
+    .xp-grid, .xp-info, .inside, .res, .videos, .steps { grid-template-columns: 1fr; }
+    .grid4 { grid-template-columns: 1fr 1fr; }
+    .grid3 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: none; }
+    .grid3::-webkit-scrollbar { display: none; }
+    .grid3 .tile { flex: 0 0 82%; scroll-snap-align: center; }
+    .abstract { text-align: left; }
+    .reel { padding: 0 12px; } .reel-frame { border-radius: 14px; }
+    .reel-cap { left: 14px; bottom: 12px; } .reel-bars { right: 12px; bottom: 12px; } .reel-bars button { width: 30px; }
+    .reel-top { left: 10px; top: 10px; }
+    .band { margin-top: 54px; padding-bottom: 54px; }
+    .bar { grid-template-columns: 112px 1fr; font-size: 13.5px; }
+    .ref { left: calc(122px + (100% - 122px) * 0.88); }
+    .res { display: flex; flex-direction: column; gap: 26px; } .res-col { display: contents; }
+    .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; }
+    .trials-row { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .xp-foot-top { flex-direction: column; align-items: stretch; gap: 10px; }
+    .xp-foot svg.paw { width: 64px; align-self: center; }
+    .kicker { font-size: 10.5px; letter-spacing: .06em; gap: 7px; padding: 6px 12px; white-space: nowrap; }
+    .stat .v { font-size: 29px; white-space: nowrap; }
+    .cmp-bar .seg { border-radius: 18px; } .cmp-bar .seg button { border-radius: 14px; padding: 8px 10px; font-size: 13.5px; line-height: 1.25; }
+    .seg button { padding: 8px 16px; }
+    .speeds .lab { display: none; } .speeds { padding-left: 5px; }
+    .tl .chip, .bl .chip { font-size: 11.5px; padding: 4px 9px; }
+  }
+  /* visitors who ask for reduced motion get still frames with a play control */
+  .rm .reel-cap { bottom: 66px; } .rm .reel-bars { display: none; }
+  .rm .clip .speeds, .rm .clip .bl { bottom: auto; top: 10px; left: auto; right: 10px; }
+  .rm .tile::after { content: ""; position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; background: rgba(10,14,20,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='%23fff'/%3E%3C/svg%3E") center / 14px no-repeat; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tile, .btn { transition: none; } }
+</style>
+</head>
+<body id="top">
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 29 27H3z" fill="#0072B2"/><path d="M16 12 23 24H9z" fill="#fff"/></svg>PRISM</a>
+    <div class="links" id="links">
+      <a href="#gaits">Gaits</a>
+      <a href="#real">Real robot</a>
+      <a href="#sim">Simulation</a>
+      <a href="#compare">Comparison</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#videos">Full videos</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker"><span class="dot b"></span>Phase-relation-invariant<span class="dot g"></span>Shape-modulated</div>
+    <h1><span class="mark">PRISM</span><span class="sub">A gait-preserving Fourier motion prior for quadrupedal locomotion on complex terrain</span></h1>
+    <div class="authors">
+      <span>Haozhe Xu<sup>1,2</sup></span>
+      <span>Hongrui Sang<sup>3,*</sup></span>
+      <span>Wenhao Feng<sup>1,2</sup></span>
+      <span>Chenhui Dong<sup>2,4</sup></span>
+      <span>Yifei Zhao<sup>2,4</sup></span>
+      <span>Zhipeng Wang<sup>1,2</sup></span>
+      <span>Bin He<sup>1,2</sup></span>
+    </div>
+    <div class="affil">
+      <div><sup>1</sup>College of Electronics and Information Engineering, Tongji University</div>
+      <div><sup>2</sup>State Key Laboratory of Autonomous Intelligent Unmanned Systems</div>
+      <div><sup>3</sup>School of Logistics Engineering, Shanghai Maritime University</div>
+      <div><sup>4</sup>Frontiers Science Center for Intelligent Autonomous Systems</div>
+      <div class="note"><sup>*</sup>Corresponding author</div>
+    </div>
+    <div class="buttons">
+      <span class="btn off" title="The paper will be linked here">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zm8 1.5V8h4.5zM8 12v1.5h8V12zm0 3v1.5h8V15zm0 3v1.5h5V18z"/></svg>
+        Paper (coming soon)</span>
+      <a class="btn" href="https://github.com/prism-locomotion/prism">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        Code</a>
+      <a class="btn ghost" href="#videos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        Full videos</a>
+      <a class="btn ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2H9v12h8v2H7z"/></svg>
+        BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<div class="reel">
+  <div class="reel-frame">
+    <video id="reel" data-loop muted loop autoplay playsinline preload="metadata" poster="static/img/hero_reel.jpg" src="static/video/hero_reel.mp4" aria-label="The real robot under the walk, trot, and pace commands on stairs, gravel, sand, and uneven blocks"></video>
+    <div class="reel-top"><span class="chip"><span class="dot"></span>Real robot, Unitree Go2</span></div>
+    <div class="reel-cap"><div class="g" id="reelG">Walk command</div><div class="s" id="reelS">Staircase with 20 cm risers</div></div>
+    <div class="reel-bars" id="reelBars">
+      <button type="button" aria-label="Walk on the staircase"><i><b></b></i></button>
+      <button type="button" aria-label="Trot on slope, gravel, and sand"><i><b></b></i></button>
+      <button type="button" aria-label="Pace on uneven blocks"><i><b></b></i></button>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section class="wrap" id="summary">
+    <p class="lead">PRISM carries the walk, pace, and trot of dogs from flat-ground motion capture onto stairs, slopes, gravel, and sand. The robot adapts the <b class="sh">shape</b> of its motion to the terrain and keeps the <b class="id">gait</b> it is commanded.</p>
+    <div class="tiles4">
+      <div class="stat"><div class="v">83%</div><div class="l">of strides in the commanded gait, across eight simulated terrain types</div></div>
+      <div class="stat"><div class="v">99%</div><div class="l">success rate in the same evaluation</div></div>
+      <div class="stat"><div class="v">&gt; 2&times;</div><div class="l">the gait match of the best motion prior</div></div>
+      <div class="stat g"><div class="v">141 / 150</div><div class="l">successful trials on the real robot</div></div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="abstract">
+    <div class="sec-head"><div class="eyebrow">Abstract</div></div>
+    <p class="abstract">Quadrupedal animals cross varied terrain with natural, efficient gaits such as walk, pace, and trot. Motion capture lets legged robots learn these gaits, yet such data mostly come from flat ground. These recordings do not transfer to complex terrain, where methods that imitate the whole motion either fall or drift to another gait, losing the benefits of the commanded one. We present PRISM, a Fourier motion prior that carries flat-ground animal gaits onto complex terrain without additional data. In a Fourier description of each limb's motion, the phases hold the relative timing of the limbs, and the amplitudes and offsets hold the motion shape, which the terrain must change. Applied to dog motion capture, this description identifies the inter-limb phase relations that distinguish the gaits. A skill policy pretrained on the same data reproduces each gait from a Fourier latent command. On terrain, PRISM locks the phase relations of the commanded gait in this command and lets a terrain policy adjust only its amplitudes and offsets, together with bounded joint corrections. Across eight simulated terrains, PRISM keeps the commanded gait in 83% of strides at 99% success, over twice the best motion prior. On a real Unitree Go2, PRISM reproduces the gaits of the dogs with mean touchdown phases within 0.09 cycles of theirs and retains the character of the commanded gait on stairs with 20&nbsp;cm risers, gravel, sand, and uneven blocks.</p>
+    <figure style="margin-top:30px">
+      <a class="frame" href="static/img/teaser.jpg" target="_blank" rel="noopener"><img src="static/img/teaser.jpg" width="2200" height="675" loading="lazy" alt="A walk learned from flat-ground dog motion capture is commanded on stairs. Imitation without adaptation falls, an existing motion prior climbs with another gait, and PRISM climbs and keeps the walk in simulation and on the real robot."></a>
+      <figcaption class="fig-cap">A walk learned from flat-ground dog motion capture is commanded on stairs. <b>(a)</b> Imitation without terrain adaptation falls at the first step. <b>(b)</b> An existing motion prior climbs with another gait. <b>(c)</b> PRISM climbs and keeps the walk. <b>(d)</b> PRISM keeps the walk on the real robot. The diagrams show 3&nbsp;s of foot contacts against the footfall pattern of the dogs.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===================== gaits ===================== -->
+  <section class="sec wrap" id="gaits">
+    <div class="sec-head">
+      <div class="eyebrow"><span class="dot b"></span>Gait identity</div>
+      <h2>Three gaits learned from dog motion capture</h2>
+      <p class="sec-sub">The walk, the pace, and the trot differ in the timing between the limbs. PRISM reads this timing from the dogs and keeps it on the robot.</p>
+    </div>
+    <div class="xp" id="xp">
+      <div class="xp-bar"><div class="seg" id="xpSeg" role="tablist" aria-label="Gait">
+        <button type="button" class="on" data-g="walk" role="tab">Walk</button>
+        <button type="button" data-g="pace" role="tab">Pace</button>
+        <button type="button" data-g="trot" role="tab">Trot</button>
+      </div></div>
+      <div class="xp-grid">
+        <div class="clip strip">
+          <video id="xpReal" data-loop muted loop playsinline preload="none" poster="static/img/real_flat_walk067.jpg" src="static/video/real_flat_walk067.mp4" aria-label="The real robot on flat ground under the selected gait command"></video>
+          <div class="tl"><span class="chip">Real robot, flat ground</span></div>
+          <div class="speeds" id="xpSpeeds"></div>
+        </div>
+        <div class="clip simclip">
+          <video id="xpSim" data-loop muted loop playsinline preload="none" poster="static/img/sim_flat_walk.jpg" src="static/video/sim_flat_walk.mp4" aria-label="The simulated robot on flat ground under the selected gait command"></video>
+          <div class="tl"><span class="chip">Simulation</span></div>
+          <div class="bl"><span class="chip" id="xpSimSpeed">0.67 m/s</span></div>
+        </div>
+      </div>
+      <div class="xp-info">
+        <div class="card xp-text">
+          <h3 id="xpName">Walk</h3>
+          <p id="xpDesc">Lateral sequence. The four feet touch down one after another.</p>
+          <table class="ph">
+            <caption>Touchdown phase of the dogs, in stride cycles after the front-left foot</caption>
+            <tr><td><i style="background:var(--fr)"></i>Front right</td><td id="phFR">0.50 &plusmn; 0.05</td></tr>
+            <tr><td><i style="background:var(--rl)"></i>Rear left</td><td id="phRL">0.78 &plusmn; 0.08</td></tr>
+            <tr><td><i style="background:var(--rr)"></i>Rear right</td><td id="phRR">0.28 &plusmn; 0.10</td></tr>
+            <tr><td>Strides in the dog data</td><td id="phN">733</td></tr>
+          </table>
+        </div>
+        <div class="card xp-foot">
+          <div class="xp-foot-top">
+            <svg class="paw" viewBox="0 0 92 120" aria-hidden="true">
+              <rect x="30" y="22" width="32" height="76" rx="14" fill="#eef1f5" stroke="#d6dbe3"/>
+              <path d="M46 6 54 18H38z" fill="#c3cad5"/>
+              <circle id="pawFL" cx="20" cy="34" r="10" fill="#2B2B2B"/><circle id="pawFR" cx="72" cy="34" r="10" fill="#E69F00"/>
+              <circle id="pawRL" cx="20" cy="86" r="10" fill="#0072B2"/><circle id="pawRR" cx="72" cy="86" r="10" fill="#D55E00"/>
+              <text x="20" y="64" text-anchor="middle" font-size="10" fill="#6c7787" font-weight="700">L</text><text x="72" y="64" text-anchor="middle" font-size="10" fill="#6c7787" font-weight="700">R</text>
+            </svg>
+            <svg class="ff" id="xpFoot" viewBox="0 0 1000 258" role="img" aria-label="Footfall pattern of the dogs for the selected gait"></svg>
+          </div>
+          <p class="cap" style="margin:10px 0 0">Footfall pattern of the dogs for this gait over two stride cycles, played in a loop. Bars and filled circles mark stance. The offsets between the rows are the phase relations that PRISM locks on terrain.</p>
+        </div>
+      </div>
+      <p class="note" style="text-align:center;margin-top:18px">On the real robot, all three inter-limb phases lie inside the tolerance around the dogs in 324 of 325 strides on flat ground.</p>
+    </div>
+  </section>
+
+  <!-- ===================== real robot ===================== -->
+  <section class="sec wrap" id="real">
+    <div class="sec-head">
+      <div class="eyebrow"><span class="dot g"></span>Real robot</div>
+      <h2>Stairs, gravel, sand, payload, and uneven blocks under each gait command</h2>
+      <p class="sec-sub">A Unitree Go2 runs the framework on its onboard computer and receives only the joint encoders and the inertial measurement unit. The clips are recordings of the experiments of the paper.</p>
+    </div>
+
+    <div class="scene">
+      <div class="scene-head"><div><h3>Stairs with 20&nbsp;cm risers</h3><p>A first step of 10&nbsp;cm and four further steps with risers of 20&nbsp;cm and treads of 40&nbsp;cm.</p></div><span class="count">25 of 30 trials</span></div>
+      <div class="grid3">
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Stairs with 20 cm risers. Walk command, 0.89 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_stairs_walk.jpg" src="static/video/real_stairs_walk.mp4"></video><div class="bl"><span class="chip"><b>Walk</b>0.89 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Stairs with 20 cm risers. Pace command, 0.74 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_stairs_pace.jpg" src="static/video/real_stairs_pace.mp4"></video><div class="bl"><span class="chip"><b>Pace</b>0.74 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Stairs with 20 cm risers. Trot command, 0.94 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_stairs_trot.jpg" src="static/video/real_stairs_trot.mp4"></video><div class="bl"><span class="chip"><b>Trot</b>0.94 m/s</span></div></div>
+      </div>
+      <p class="note">The front feet are lifted about twice as high as on flat ground. For the walk and the pace, the mean inter-limb phases on the flight differ from their values on flat ground by 0.05 cycles at most.</p>
+    </div>
+
+    <div class="scene">
+      <div class="scene-head"><div><h3>Slope, gravel, and sand in one run</h3><p>A slope of 15&deg;, a bed of loose gravel, and a bed of sand. Gravel and sand were not modelled in simulation.</p></div><span class="count">30 of 30 trials</span></div>
+      <div class="grid3">
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Slope, gravel, and sand in one run. Walk command, 0.45 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_course_walk.jpg" src="static/video/real_course_walk.mp4"></video><div class="bl"><span class="chip"><b>Walk</b>0.45 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Slope, gravel, and sand in one run. Pace command, 0.55 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_course_pace.jpg" src="static/video/real_course_pace.mp4"></video><div class="bl"><span class="chip"><b>Pace</b>0.55 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Slope, gravel, and sand in one run. Trot command, 0.94 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_course_trot.jpg" src="static/video/real_course_trot.mp4"></video><div class="bl"><span class="chip"><b>Trot</b>0.94 m/s</span></div></div>
+      </div>
+    </div>
+
+    <div class="scene">
+      <div class="scene-head"><div><h3>The same course with a payload of 3&nbsp;kg</h3><p>An additional mass of 3&nbsp;kg on the trunk.</p></div><span class="count">29 of 30 trials</span></div>
+      <div class="grid3">
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. The course with a payload of 3 kg. Walk command, 0.45 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_payload_walk.jpg" src="static/video/real_payload_walk.mp4"></video><div class="bl"><span class="chip"><b>Walk</b>0.45 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. The course with a payload of 3 kg. Pace command, 0.55 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_payload_pace.jpg" src="static/video/real_payload_pace.mp4"></video><div class="bl"><span class="chip"><b>Pace</b>0.55 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. The course with a payload of 3 kg. Trot command, 0.94 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_payload_trot.jpg" src="static/video/real_payload_trot.mp4"></video><div class="bl"><span class="chip"><b>Trot</b>0.94 m/s</span></div></div>
+      </div>
+    </div>
+
+    <div class="scene">
+      <div class="scene-head"><div><h3>Uneven blocks</h3><p>Wooden slabs tilted in different directions, so that the feet land on faces of different inclination from step to step.</p></div><span class="count">27 of 30 trials</span></div>
+      <div class="grid3">
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Uneven blocks. Walk command, 0.45 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_uneven_walk.jpg" src="static/video/real_uneven_walk.mp4"></video><div class="bl"><span class="chip"><b>Walk</b>0.45 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Uneven blocks. Pace command, 0.55 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/real_uneven_pace.jpg" src="static/video/real_uneven_pace.mp4"></video><div class="bl"><span class="chip"><b>Pace</b>0.55 m/s</span></div></div>
+        <div class="tile" tabindex="0" role="button" data-cap="Real robot. Uneven blocks. Trot command."><video data-loop muted loop playsinline preload="none" poster="static/img/real_uneven_trot.jpg" src="static/video/real_uneven_trot.mp4"></video><div class="bl"><span class="chip"><b>Trot</b></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== simulation ===================== -->
+  <div class="band">
+  <section class="sec wrap" id="sim">
+    <div class="sec-head">
+      <div class="eyebrow"><span class="dot b"></span>Simulation</div>
+      <h2>The commanded gait on slopes, rough ground, blocks, and stairs</h2>
+      <p class="sec-sub">Recordings from Isaac Gym in real time. Across eight terrain types, PRISM keeps the commanded gait in 83% of strides at a success rate of 99%.</p>
+    </div>
+    <div class="grid4">
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Slope. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_slope_walk.jpg" src="static/video/sim_slope_walk.mp4"></video><div class="tl"><span class="chip">Slope</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Rough slope. Trot command, 1.28 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_roughslope_trot.jpg" src="static/video/sim_roughslope_trot.mp4"></video><div class="tl"><span class="chip">Rough slope</span></div><div class="bl"><span class="chip"><b>Trot</b>1.28 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Rough ground. Pace command, 0.55 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_rough_pace.jpg" src="static/video/sim_rough_pace.mp4"></video><div class="tl"><span class="chip">Rough ground</span></div><div class="bl"><span class="chip"><b>Pace</b>0.55 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Discrete blocks. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_blocks_walk.jpg" src="static/video/sim_blocks_walk.mp4"></video><div class="tl"><span class="chip">Discrete blocks</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Stairs, ascent. Trot command, 1.28 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_stairsup_trot.jpg" src="static/video/sim_stairsup_trot.mp4"></video><div class="tl"><span class="chip">Stairs, ascent</span></div><div class="bl"><span class="chip"><b>Trot</b>1.28 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Stairs, descent. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_stairsdown_walk.jpg" src="static/video/sim_stairsdown_walk.mp4"></video><div class="tl"><span class="chip">Stairs, descent</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Staircase with eight steps and risers of 15 cm. Walk command, 0.89 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_longstairs_walk.jpg" src="static/video/sim_longstairs_walk.mp4"></video><div class="tl"><span class="chip">Staircase, 15 cm risers</span></div><div class="bl"><span class="chip"><b>Walk</b>0.89 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation. Flat ground, four steps, flat ground. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/sim_steps_walk.jpg" src="static/video/sim_steps_walk.mp4"></video><div class="tl"><span class="chip">Four steps</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+    </div>
+
+    <div class="subhead"><h3>Student controller, proprioception only</h3><p>After distillation, the student controller keeps a gait match of 0.73 from the joint encoders and the inertial measurement unit alone.</p></div>
+    <div class="grid4">
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation, student controller. Four steps. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/student_steps_walk.jpg" src="static/video/student_steps_walk.mp4"></video><div class="tl"><span class="chip">Four steps</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation, student controller. Discrete blocks. Walk command, 0.67 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/student_blocks_walk.jpg" src="static/video/student_blocks_walk.mp4"></video><div class="tl"><span class="chip">Discrete blocks</span></div><div class="bl"><span class="chip"><b>Walk</b>0.67 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation, student controller. Slope. Pace command, 0.74 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/student_slope_pace.jpg" src="static/video/student_slope_pace.mp4"></video><div class="tl"><span class="chip">Slope</span></div><div class="bl"><span class="chip"><b>Pace</b>0.74 m/s</span></div></div>
+      <div class="tile" tabindex="0" role="button" data-cap="Simulation, student controller. Rough ground. Trot command, 1.28 m/s."><video data-loop muted loop playsinline preload="none" poster="static/img/student_rough_trot.jpg" src="static/video/student_rough_trot.mp4"></video><div class="tl"><span class="chip">Rough ground</span></div><div class="bl"><span class="chip"><b>Trot</b>1.28 m/s</span></div></div>
+    </div>
+  </section>
+  </div>
+
+  <!-- ===================== dark band ===================== -->
+  <div class="dark">
+  <section class="sec wrap" id="inside">
+    <div class="sec-head">
+      <div class="eyebrow"><span class="dot g"></span>Inside one run</div>
+      <h2>The motion shape adapts while the gait identity stays fixed</h2>
+      <p class="sec-sub">A robot controlled by PRISM crosses four steps under a fixed walk command. The traces below the image are recorded from the same robot.</p>
+    </div>
+    <div class="inside">
+      <div class="clip wide"><video data-loop muted loop playsinline preload="none" poster="static/img/shape_identity.jpg" src="static/video/shape_identity.mp4" aria-label="A simulated robot crosses four steps while its footfall pattern, phase relations, and shape modulation are plotted"></video></div>
+      <ul class="legend">
+        <li><h4>Footfall pattern</h4><p>The measured foot contacts fall into the stance windows of the commanded walk before, on, and after the steps.</p></li>
+        <li class="b"><h4>Gait identity</h4><p>The phase lags between the legs stay flat and coincide with the values of the dog data.</p></li>
+        <li class="g"><h4>Motion shape</h4><p>The modulation of the latent amplitudes and offsets rises while the robot is on the steps and returns afterwards.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="compare">
+    <div class="sec-head">
+      <div class="eyebrow"><span class="dot b"></span>Comparison</div>
+      <h2>Same terrain, same command, different gaits</h2>
+      <p class="sec-sub">PRISM next to MPR, LatentMimic, and conditional AMP. The bars are the measured foot contacts of each robot on screen, and the counters give its strides in the commanded gait.</p>
+    </div>
+    <div class="cmp-bar"><div class="seg" id="cmpSeg" role="tablist" aria-label="Comparison">
+      <button type="button" class="on" data-clip="cmp_stairs_walk" role="tab">Staircase, walk</button>
+      <button type="button" data-clip="cmp_rough_pace" role="tab">Rough ground, pace</button>
+      <button type="button" data-clip="cmp_switch" role="tab">Gait switching</button>
+    </div></div>
+    <div class="clip wide cmp-clip"><video id="cmpV" data-loop muted loop playsinline preload="none" poster="static/img/cmp_stairs_walk.jpg" src="static/video/cmp_stairs_walk.mp4" aria-label="Side-by-side comparison of PRISM with existing motion priors"></video></div>
+    <p class="cap cmp-cap" id="cmpCap">The same staircase with risers of 15&nbsp;cm and the same walk command for all four methods. All of them reach the upper floor in more than 99% of the trials, and they differ in whether the commanded gait survives.</p>
+    <p class="cap cmp-cap" style="opacity:.75;font-size:13.5px">Each panel shows a single robot. The statistics over all trials are given in the results below and in the paper.</p>
+  </section>
+  </div>
+
+  <!-- ===================== method ===================== -->
+  <section class="sec wrap" id="method">
+    <div class="sec-head">
+      <div class="eyebrow">Method</div>
+      <h2>Lock the phase relations, modulate the shape</h2>
+    </div>
+    <p class="intro">The gait of a quadruped is defined by the timing between its limbs, whereas terrain forces the shape of each limb's motion to change. Priors on the whole motion tie the two together. PRISM separates them in a Fourier description of each limb and treats them differently on terrain.</p>
+    <figure>
+      <a class="frame" href="static/img/overview.png" target="_blank" rel="noopener"><img src="static/img/overview.png" width="2200" height="1568" loading="lazy" alt="Overview of PRISM with the skill policy, the per-part phase map, the teacher controller, and the student controller."></a>
+      <figcaption class="fig-cap">Overview of PRISM. Blue marks the gait identity, green marks the motion shape, and dashed arrows mark signals that are used during training only.</figcaption>
+    </figure>
+    <div class="steps">
+      <div class="step b">
+        <div class="n">Gait identity</div>
+        <h4>Read the gait from the animals</h4>
+        <p>A per-part phase map assigns one phase to each limb of the dog motion capture. The phase relations between the limbs and the stride frequency form the gait identity, without any contact labels.</p>
+      </div>
+      <div class="step g">
+        <div class="n">Motion shape</div>
+        <h4>Lock the identity, adapt the shape</h4>
+        <p>The phases and frequencies of the commanded gait reach a pretrained skill policy unchanged. A terrain policy modulates only the amplitudes and offsets of the latent command and adds a bounded joint residual.</p>
+      </div>
+      <div class="step k">
+        <div class="n">Deployment</div>
+        <h4>Run from proprioception</h4>
+        <p>Both policies are distilled into a student controller that runs on the onboard computer of the robot and receives only the joint encoders and the inertial measurement unit.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== results ===================== -->
+  <section class="sec wrap" id="results">
+    <div class="sec-head">
+      <div class="eyebrow">Results</div>
+      <h2>Numbers behind the videos</h2>
+    </div>
+    <div class="res">
+      <div class="res-col">
+      <div class="card chart o1">
+        <h3>Gait match in simulation</h3>
+        <div class="hint">Share of strides in the commanded gait at difficulty level 6, mean over eight terrain types</div>
+        <div class="bars">
+          <div class="bar p"><div class="t">PRISM</div><div class="track"><div class="fill" style="width:83%"></div><div class="num in" style="left:83%">0.83</div></div></div>
+          <div class="bar s"><div class="t">PRISM student</div><div class="track"><div class="fill" style="width:73%"></div><div class="num in" style="left:73%">0.73</div></div></div>
+          <div class="bar"><div class="t">LatentMimic</div><div class="track"><div class="fill" style="width:34%"></div><div class="num" style="left:34%">0.34</div></div></div>
+          <div class="bar"><div class="t">Conditional AMP</div><div class="track"><div class="fill" style="width:34%"></div><div class="num" style="left:34%">0.34</div></div></div>
+          <div class="bar"><div class="t">MPR</div><div class="track"><div class="fill" style="width:10%"></div><div class="num" style="left:10%">0.10</div></div></div>
+          <div class="ref"><span>Dogs 0.88</span></div>
+        </div>
+        <p class="cap" style="margin:6px 0 0">PRISM and the three motion priors all traverse the terrain with success rates of 0.99 to 1.00. They differ in whether the commanded gait survives. The student controller uses proprioception only.</p>
+      </div>
+      <figure class="o5">
+        <a class="frame" href="static/img/real_stairs.png" target="_blank" rel="noopener"><img src="static/img/real_stairs.png" width="2200" height="832" loading="lazy" alt="Foot paths, foot lift and inter-limb phases of the real robot on flat ground and on the staircase."></a>
+        <figcaption class="fig-cap">On the staircase with risers of 20&nbsp;cm, the real robot changes its motion shape and keeps the inter-limb phases of the walk and the pace. The front feet are lifted about twice as high as on flat ground.</figcaption>
+      </figure>
+      </div>
+      <div class="res-col">
+      <figure class="o2">
+        <a class="frame" href="static/img/rings.png" target="_blank" rel="noopener"><img src="static/img/rings.png" width="2200" height="612" loading="lazy" alt="Rings of the walk, pace and trot in the phase manifold for the dog data, PRISM and MPR."></a>
+        <figcaption class="fig-cap">Gaits in the phase manifold. Over a stride, a point runs once around a ring whose orientation is set by the phase relations between the legs. <b>(a)</b> Dog data. <b>(b)</b> PRISM and <b>(c)</b> MPR on the steps under the walk and the pace commands, with the rings of the dog data dashed.</figcaption>
+      </figure>
+      <figure class="o4">
+        <a class="frame" href="static/img/real_phases.png" target="_blank" rel="noopener"><img src="static/img/real_phases.png" width="2200" height="1626" loading="lazy" alt="Thigh angle over the stride and inter-limb phases of the real robot and of the dogs for the walk, the pace and the trot."></a>
+        <figcaption class="fig-cap">The real robot moves and coordinates its legs like the dogs on flat ground. <b>(a)</b> Thigh angle of the four legs over one stride. <b>(b)</b> Inter-limb phases relative to the front-left leg, read like a clock, with the strides of the dogs in the outer half of each ring and the strides of the robot in the inner half.</figcaption>
+      </figure>
+      </div>
+    </div>
+    <div class="card chart trials">
+      <h3>Trials on the real robot</h3>
+      <div class="hint">Successful trials out of 30 for each condition, ten for each commanded gait</div>
+      <div class="trials-row">
+        <div class="tr"><b>30 / 30</b><span class="m"><i style="width:100%"></i></span><span class="l">Flat ground</span></div>
+        <div class="tr"><b>25 / 30</b><span class="m"><i style="width:83.3%"></i></span><span class="l">Stairs with 20&nbsp;cm risers</span></div>
+        <div class="tr"><b>30 / 30</b><span class="m"><i style="width:100%"></i></span><span class="l">Slope, gravel, and sand</span></div>
+        <div class="tr"><b>29 / 30</b><span class="m"><i style="width:96.7%"></i></span><span class="l">The same course with 3&nbsp;kg</span></div>
+        <div class="tr"><b>27 / 30</b><span class="m"><i style="width:90%"></i></span><span class="l">Uneven blocks</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== full videos ===================== -->
+  <section class="sec wrap" id="videos">
+    <div class="sec-head">
+      <div class="eyebrow">Full videos</div>
+      <h2>Supplementary videos of the paper</h2>
+    </div>
+    <div class="videos">
+      <figure>
+        <h3>Real robot</h3>
+        <video controls preload="none" playsinline poster="static/img/poster_real.jpg" src="static/video/prism_real_world.mp4"></video>
+        <figcaption>A Unitree Go2 under the walk, pace, and trot commands on flat ground, on a staircase with 20&nbsp;cm risers, on a slope, gravel, and sand, with a payload of 3&nbsp;kg, and on uneven blocks.</figcaption>
+      </figure>
+      <figure>
+        <h3>Simulation</h3>
+        <video controls preload="none" playsinline poster="static/img/poster_sim.jpg" src="static/video/prism_simulation.mp4"></video>
+        <figcaption>PRISM on slopes, rough ground, blocks, and stairs, side by side with existing motion priors under the same commands, followed by the student controller that uses proprioception only.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="code">
+    <div class="sec-head"><div class="eyebrow">Code</div></div>
+    <div class="code-card">
+      <p>The first release contains the per-part phase map and the gait metrics. Both run without a simulator and come with checks on synthetic signals.</p>
+      <a class="btn" href="https://github.com/prism-locomotion/prism">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        prism-locomotion/prism</a>
+    </div>
+  </section>
+
+  <section class="sec tight wrap" id="bibtex">
+    <div class="sec-head"><div class="eyebrow">BibTeX</div></div>
+    <div class="bib">
+      <button class="copy" type="button" id="copy">Copy</button>
+<pre id="bib">@misc{xu2026prism,
+  title        = {PRISM: A gait-preserving Fourier motion prior for quadrupedal locomotion on complex terrain},
+  author       = {Xu, Haozhe and Sang, Hongrui and Feng, Wenhao and Dong, Chenhui and Zhao, Yifei and Wang, Zhipeng and He, Bin},
+  year         = {2026},
+  howpublished = {\url{https://prism-locomotion.github.io}}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">&copy; 2026 The authors of PRISM. The dog motion capture used in this work comes from public sources.</div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Video">
+  <button class="x" type="button" id="lbX" aria-label="Close">&times;</button>
+  <video id="lbV" muted loop playsinline controls></video>
+  <p id="lbC"></p>
+</div>
+
+<script>
+(function () {
+  var V = 'static/video/', I = 'static/img/';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function tryPlay(v) { v.muted = true; var p = v.play(); if (p && p.catch) { p.catch(function () {}); } }
+
+  /* looped clips play only while they are on screen */
+  var loops = $all('video[data-loop]');
+  if (reduce) {
+    document.documentElement.classList.add('rm');
+    loops.forEach(function (v) { v.removeAttribute('autoplay'); v.pause(); if (!v.closest('.tile')) { v.controls = true; } });
+  } else if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) { v.setAttribute('data-vis', '1'); tryPlay(v); } else { v.removeAttribute('data-vis'); v.pause(); }
+      });
+    }, { threshold: 0.2 });
+    loops.forEach(function (v) { io.observe(v); });
+  } else { loops.forEach(tryPlay); }
+  /* on a phone the annotated clips are small, so they get the native control with its full-screen button */
+  if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) { $all('.wide video').forEach(function (v) { v.controls = true; }); }
+  function setClip(v, name) {
+    v.poster = I + name + '.jpg'; v.src = V + name + '.mp4'; v.load();
+    if (!reduce && v.getAttribute('data-vis') === '1') { tryPlay(v); }
+  }
+
+  /* top bar */
+  var nav = $('#nav');
+  function onScroll() { nav.classList.toggle('scrolled', window.scrollY > 8); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  var links = $all('#links a');
+  if ('IntersectionObserver' in window) {
+    var so = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting) { links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach(function (a) { var s = $(a.getAttribute('href')); if (s) { so.observe(s); } });
+  }
+
+  /* reel captions */
+  var reel = $('#reel'), reelG = $('#reelG'), reelS = $('#reelS'), bars = $all('#reelBars button');
+  var segs = [
+    { t: 0.0, g: 'Walk command', s: 'Staircase with 20 cm risers' },
+    { t: 6.3, g: 'Trot command', s: 'Slope, gravel, and sand' },
+    { t: 14.0, g: 'Pace command', s: 'Uneven blocks' }
+  ];
+  var curK = -1;
+  function reelUpd() {
+    var t = reel.currentTime || 0, end = reel.duration || 20.5, k = 0, i;
+    for (i = 0; i < segs.length; i++) { if (t >= segs[i].t) { k = i; } }
+    if (k !== curK) { curK = k; reelG.textContent = segs[k].g; reelS.textContent = segs[k].s; }
+    for (i = 0; i < segs.length; i++) {
+      var a = segs[i].t, b = i + 1 < segs.length ? segs[i + 1].t : end;
+      var f = Math.max(0, Math.min(1, (t - a) / (b - a)));
+      bars[i].querySelector('b').style.width = (f * 100).toFixed(1) + '%';
+    }
+  }
+  reel.addEventListener('timeupdate', reelUpd);
+  bars.forEach(function (b, i) { b.addEventListener('click', function () { reel.currentTime = segs[i].t + 0.02; reelUpd(); if (!reduce) { tryPlay(reel); } }); });
+  reelUpd();
+
+  /* gait explorer */
+  var G = {
+    walk: { name: 'Walk', desc: 'Lateral sequence. The four feet touch down one after another.', td: [0, 0.50, 0.78, 0.28], sd: ['0.05', '0.08', '0.10'], duty: [0.61, 0.61, 0.54, 0.54], n: 733,
+            real: [['0.45', 'real_flat_walk045'], ['0.67', 'real_flat_walk067'], ['0.89', 'real_flat_walk089']], pick: 1, sim: ['sim_flat_walk', '0.67'] },
+    pace: { name: 'Pace', desc: 'Lateral pairs. The two feet of one side move together.', td: [0, 0.50, 0.95, 0.44], sd: ['0.03', '0.04', '0.06'], duty: [0.59, 0.59, 0.51, 0.51], n: 956,
+            real: [['0.55', 'real_flat_pace055'], ['0.74', 'real_flat_pace074']], pick: 1, sim: ['sim_flat_pace', '0.74'] },
+    trot: { name: 'Trot', desc: 'Diagonal pairs. Each front foot moves together with the opposite hind foot.', td: [0, 0.50, 0.55, 0.07], sd: ['0.04', '0.05', '0.07'], duty: [0.45, 0.45, 0.40, 0.40], n: 314,
+            real: [['0.94', 'real_flat_trot094'], ['1.28', 'real_flat_trot128']], pick: 0, sim: ['sim_flat_trot', '1.28'] }
+  };
+  var LEG = ['FL', 'FR', 'RL', 'RR'], LEGC = ['#2B2B2B', '#E69F00', '#0072B2', '#D55E00'];
+  var narrow = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+  var FF = { L: 66, R: narrow ? 548 : 988, W: narrow ? 560 : 1000, top: 10, rh: 44, gap: 12 };
+  var xpReal = $('#xpReal'), xpSim = $('#xpSim'), xpFoot = $('#xpFoot'), xpSpeeds = $('#xpSpeeds');
+  var paws = [$('#pawFL'), $('#pawFR'), $('#pawRL'), $('#pawRR')];
+  var curG = G.walk, cursor = null;
+  function footSVG(g) {
+    var pw = FF.R - FF.L, bot = FF.top + 4 * FF.rh + 3 * FF.gap, s = '', i, n, c;
+    for (i = 0; i < 4; i++) {
+      var y = FF.top + i * (FF.rh + FF.gap);
+      s += '<rect class="ff-row" x="' + FF.L + '" y="' + y + '" width="' + pw + '" height="' + FF.rh + '" rx="7"/>';
+      s += '<text class="ff-leg" x="8" y="' + (y + FF.rh / 2 + 7) + '" fill="' + LEGC[i] + '">' + LEG[i] + '</text>';
+      for (n = -1; n <= 2; n++) {
+        var a = Math.max(0, g.td[i] + n), b = Math.min(2, g.td[i] + n + g.duty[i]);
+        if (b - a > 0.004) { s += '<rect x="' + (FF.L + pw * a / 2).toFixed(1) + '" y="' + (y + 7) + '" width="' + (pw * (b - a) / 2).toFixed(1) + '" height="' + (FF.rh - 14) + '" rx="8" fill="' + LEGC[i] + '"/>'; }
+      }
+    }
+    for (c = 0; c <= 4; c++) {
+      var x = FF.L + pw * c / 4;
+      s += '<line class="ff-grid" x1="' + x + '" y1="' + (FF.top - 2) + '" x2="' + x + '" y2="' + (bot + 2) + '"/>';
+      s += '<text class="ff-tick" x="' + x + '" y="' + (bot + 27) + '" text-anchor="' + (c === 4 ? 'end' : c === 0 ? 'start' : 'middle') + '">' + (c === 4 ? (narrow ? '2 cycles' : '2 stride cycles') : (c / 2)) + '</text>';
+    }
+    s += '<line class="ff-cur" id="ffCur" x1="' + FF.L + '" x2="' + FF.L + '" y1="' + (FF.top - 4) + '" y2="' + (bot + 4) + '"/>';
+    return s;
+  }
+  function setSpeed(k) {
+    $all('button', xpSpeeds).forEach(function (b, i) { b.classList.toggle('on', i === k); });
+    setClip(xpReal, curG.real[k][1]);
+  }
+  function drawPhase(ph) {
+    if (!cursor) { return; }
+    var x = FF.L + (FF.R - FF.L) * ph / 2, c = ph % 1, i;
+    cursor.setAttribute('x1', x); cursor.setAttribute('x2', x);
+    for (i = 0; i < 4; i++) { var d = ((c - curG.td[i]) % 1 + 1) % 1; paws[i].setAttribute('fill-opacity', d < curG.duty[i] ? 1 : 0.14); }
+  }
+  function setGait(key, first) {
+    curG = G[key];
+    $all('#xpSeg button').forEach(function (b) { var on = b.getAttribute('data-g') === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    $('#xpName').textContent = curG.name; $('#xpDesc').textContent = curG.desc;
+    $('#phFR').textContent = curG.td[1].toFixed(2) + ' ± ' + curG.sd[0];
+    $('#phRL').textContent = curG.td[2].toFixed(2) + ' ± ' + curG.sd[1];
+    $('#phRR').textContent = curG.td[3].toFixed(2) + ' ± ' + curG.sd[2];
+    $('#phN').textContent = curG.n;
+    $('#xpSimSpeed').textContent = curG.sim[1] + ' m/s';
+    xpFoot.setAttribute('viewBox', '0 0 ' + FF.W + ' 258'); xpFoot.innerHTML = footSVG(curG); cursor = $('#ffCur');
+    xpSpeeds.innerHTML = '<span class="lab">Command</span>' + curG.real.map(function (r) { return '<button type="button">' + r[0] + '</button>'; }).join('') + '<span style="padding-right:8px">m/s</span>';
+    $all('button', xpSpeeds).forEach(function (b, i) { b.addEventListener('click', function () { setSpeed(i); }); });
+    $all('button', xpSpeeds)[curG.pick].classList.add('on');
+    if (!first) { setClip(xpReal, curG.real[curG.pick][1]); setClip(xpSim, curG.sim[0]); }
+    drawPhase(0.3);
+  }
+  $all('#xpSeg button').forEach(function (b) { b.addEventListener('click', function () { setGait(b.getAttribute('data-g')); }); });
+  setGait('walk', true);
+  var xpOn = true, t0 = null;
+  if ('IntersectionObserver' in window) { new IntersectionObserver(function (es) { xpOn = es[0].isIntersecting; }).observe($('#xp')); }
+  if (!reduce && window.requestAnimationFrame) {
+    window.requestAnimationFrame(function tick(now) {
+      if (t0 === null) { t0 = now; }
+      if (xpOn) { drawPhase(((now - t0) / 1000 * 0.7) % 2); }
+      window.requestAnimationFrame(tick);
+    });
+  }
+
+  /* comparison */
+  var CAP = {
+    cmp_stairs_walk: 'The same staircase with risers of 15 cm and the same walk command for all four methods. All of them reach the upper floor in more than 99% of the trials, and they differ in whether the commanded gait survives.',
+    cmp_rough_pace: 'The same rough ground and the same pace command for all four methods.',
+    cmp_switch: 'One run on rough ground in which the command changes from walk to pace to trot. PRISM, MPR, and LatentMimic receive the same commands at the same instants.'
+  };
+  var cmpV = $('#cmpV'), cmpCap = $('#cmpCap');
+  $all('#cmpSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $all('#cmpSeg button').forEach(function (o) { o.classList.toggle('on', o === b); });
+      var k = b.getAttribute('data-clip'); setClip(cmpV, k); cmpCap.textContent = CAP[k];
+    });
+  });
+
+  /* enlarge a clip */
+  var lb = $('#lb'), lbV = $('#lbV'), lbC = $('#lbC'), lastFocus = null;
+  function openLb(t) {
+    var v = $('video', t); lastFocus = t;
+    lbV.poster = v.poster; lbV.src = v.currentSrc || v.src; lbC.textContent = t.getAttribute('data-cap') || '';
+    lb.classList.add('on'); document.body.style.overflow = 'hidden'; tryPlay(lbV); $('#lbX').focus();
+  }
+  function closeLb() {
+    lb.classList.remove('on'); lbV.pause(); lbV.removeAttribute('src'); lbV.load(); document.body.style.overflow = '';
+    if (lastFocus) { lastFocus.focus(); }
+  }
+  $all('.tile').forEach(function (t) {
+    t.addEventListener('click', function () { openLb(t); });
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(t); } });
+  });
+  $('#lbX').addEventListener('click', closeLb);
+  lb.addEventListener('click', function (e) { if (e.target === lb) { closeLb(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && lb.classList.contains('on')) { closeLb(); } });
+
+  /* BibTeX */
+  $('#copy').addEventListener('click', function () {
+    var btn = this, text = $('#bib').textContent;
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done); }
+    else { var r = document.createRange(); r.selectNode($('#bib')); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); done(); }
+  });
+})();
+</script>
+</body>
+</html>
